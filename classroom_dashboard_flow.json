@@ -1,0 +1,264 @@
+[
+  {
+    "id": "tab_lop",
+    "type": "ui_tab",
+    "name": "Giám sát lớp học",
+    "icon": "dashboard",
+    "disabled": false,
+    "hidden": false
+  },
+  {
+    "id": "grp_cam",
+    "type": "ui_group",
+    "name": "Camera lớp học",
+    "tab": "tab_lop",
+    "order": 1,
+    "disp": true,
+    "width": "8",
+    "collapse": false
+  },
+  {
+    "id": "grp_right",
+    "type": "ui_group",
+    "name": "Trạng thái phòng",
+    "tab": "tab_lop",
+    "order": 2,
+    "disp": true,
+    "width": "6",
+    "collapse": false
+  },
+  {
+    "id": "broker",
+    "type": "mqtt-broker",
+    "name": "Broker",
+    "broker": "broker.emqx.io",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "cam_tpl",
+    "type": "ui_template",
+    "z": "flow_lop",
+    "group": "grp_cam",
+    "name": "Ảnh camera",
+    "order": 1,
+    "width": "8",
+    "height": "7",
+    "format": "<style>\n  .cam-wrap{font-family:system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif}\n  .cam-frame{position:relative;background:#16202b;border-radius:6px;overflow:hidden;aspect-ratio:1/1;max-width:520px;margin:0 auto}\n  .cam-frame img{width:100%;height:100%;object-fit:contain;display:block;image-rendering:pixelated}\n  .cam-off{position:absolute;inset:0;display:none;align-items:center;justify-content:center;\n           color:#cbd5e1;font-size:14px;text-align:center;padding:16px;background:#16202b}\n  .cam-bar{display:flex;justify-content:space-between;align-items:center;margin-top:8px;\n           font-size:13px;color:#475569}\n  .cam-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#94a3b8;margin-right:6px}\n  .cam-dot.on{background:#16a34a}.cam-dot.off{background:#dc2626}\n</style>\n<div class=\"cam-wrap\">\n  <div class=\"cam-frame\">\n    <img id=\"cam-img\" alt=\"Ảnh 96x96 mà mô hình đang nhìn thấy\">\n    <div class=\"cam-off\" id=\"cam-off\">Không nhận được ảnh từ camera.<br>Kiểm tra nguồn điện và WiFi của ESP32-CAM.</div>\n  </div>\n  <div class=\"cam-bar\">\n    <span><span class=\"cam-dot\" id=\"cam-dot\"></span><span id=\"cam-state\">Đang kết nối</span></span>\n    <span>Cập nhật lúc <b id=\"cam-time\">--:--:--</b></span>\n  </div>\n</div>\n<script>\n(function () {\n  // ĐỔI IP NÀY thành IP của ESP32-CAM\n  var CAM_URL  = \"http://192.168.1.50/capture\";\n  var INTERVAL = 1500;   // ms giữa hai lần lấy ảnh\n  var img = document.getElementById(\"cam-img\");\n  var off = document.getElementById(\"cam-off\");\n  var dot = document.getElementById(\"cam-dot\");\n  var st  = document.getElementById(\"cam-state\");\n  var tm  = document.getElementById(\"cam-time\");\n  function next(){ setTimeout(load, INTERVAL); }\n  function load(){ img.src = CAM_URL + \"?t=\" + Date.now(); }\n  img.onload = function(){\n    off.style.display = \"none\";\n    dot.className = \"cam-dot on\"; st.textContent = \"Trực tuyến\";\n    tm.textContent = new Date().toLocaleTimeString(\"vi-VN\");\n    next();\n  };\n  img.onerror = function(){\n    off.style.display = \"flex\";\n    dot.className = \"cam-dot off\"; st.textContent = \"Mất kết nối\";\n    next();\n  };\n  load();\n})();\n</script>",
+    "storeOutMessages": false,
+    "fwdInMessages": false,
+    "resendOnRefresh": false,
+    "templateScope": "local",
+    "className": "",
+    "x": 420,
+    "y": 60,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "status_tpl",
+    "type": "ui_template",
+    "z": "flow_lop",
+    "group": "grp_right",
+    "name": "Mức độ đông",
+    "order": 1,
+    "width": "6",
+    "height": "3",
+    "format": "<style>\n  .rs{font-family:system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;padding:6px 4px 16px;\n      border-bottom:1px solid #e2e8f0}\n  .rs-pill{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 16px;\n           border-radius:10px;font-weight:700;font-size:26px;transition:background .3s,color .3s}\n  .rs-pill i{width:12px;height:12px;border-radius:50%;background:currentColor;display:inline-block}\n  .rs-pill.l0{background:#e2e8f0;color:#475569}\n  .rs-pill.l1{background:#e0f2fe;color:#075985}\n  .rs-pill.l2{background:#dcfce7;color:#166534}\n  .rs-pill.l3{background:#fef3c7;color:#92400e}\n  .rs-pill.l4{background:#fee2e2;color:#991b1b}\n  .rs-bar{display:flex;gap:6px;margin-top:10px}\n  .rs-bar span{flex:1;height:8px;border-radius:4px;background:#e2e8f0}\n  .rs-bar span.on.l1{background:#38bdf8}\n  .rs-bar span.on.l2{background:#22c55e}\n  .rs-bar span.on.l3{background:#f59e0b}\n  .rs-bar span.on.l4{background:#ef4444}\n  .rs-scale{display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:#64748b}\n</style>\n<div class=\"rs\">\n  <div class=\"rs-pill l{{lvl}}\"><i></i>{{label}}</div>\n  <div class=\"rs-bar\">\n    <span ng-class=\"{'on':lvl>=1}\" class=\"l{{lvl}}\"></span>\n    <span ng-class=\"{'on':lvl>=2}\" class=\"l{{lvl}}\"></span>\n    <span ng-class=\"{'on':lvl>=3}\" class=\"l{{lvl}}\"></span>\n    <span ng-class=\"{'on':lvl>=4}\" class=\"l{{lvl}}\"></span>\n  </div>\n  <div class=\"rs-scale\"><span>Trống</span><span>Vắng</span><span>Đông</span><span>Rất đông</span></div>\n</div>\n<script>\n(function(scope){\n  scope.lvl = 0;\n  scope.label = \"Chưa có dữ liệu\";\n\n  var NAMES = {1:\"Trống\", 2:\"Vắng\", 3:\"Đông\", 4:\"Rất đông\"};\n\n  // Chuẩn hóa chữ: bỏ dấu, bỏ khoảng trắng/gạch dưới, viết thường\n  function norm(v){\n    return String(v).toLowerCase().normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g,\"\")\n           .replace(/\\u0111/g,\"d\").replace(/[\\s_\\-]+/g,\"\");\n  }\n  // Các giá trị payload được chấp nhận -> mức (1..4)\n  var MAP = {\n    \"trong\":1, \"empty\":1, \"vacant\":1, \"0\":1,\n    \"vang\":2,  \"few\":2,   \"low\":2,    \"1\":2,\n    \"dong\":3,  \"crowded\":3, \"medium\":3, \"2\":3,\n    \"ratdong\":4, \"verycrowded\":4, \"full\":4, \"high\":4, \"3\":4\n  };\n\n  scope.$watch(\"msg\", function(msg){\n    if(!msg) return;\n    var lvl = MAP[norm(msg.payload)];\n    if (lvl) { scope.lvl = lvl; scope.label = NAMES[lvl]; }\n  });\n})(scope);\n</script>",
+    "storeOutMessages": true,
+    "fwdInMessages": false,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 520,
+    "y": 160,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "in_status",
+    "type": "mqtt in",
+    "z": "flow_lop",
+    "name": "Trạng thái",
+    "topic": "uit_nhom10/classroom/status",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 180,
+    "wires": [
+      [
+        "status_tpl"
+      ]
+    ]
+  },
+  {
+    "id": "in_temp",
+    "type": "mqtt in",
+    "z": "flow_lop",
+    "name": "Nhiệt độ",
+    "topic": "uit_nhom10/classroom/temperature",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 260,
+    "wires": [
+      [
+        "g_temp"
+      ]
+    ]
+  },
+  {
+    "id": "in_hum",
+    "type": "mqtt in",
+    "z": "flow_lop",
+    "name": "Độ ẩm",
+    "topic": "uit_nhom10/classroom/humidity",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 320,
+    "wires": [
+      [
+        "g_hum"
+      ]
+    ]
+  },
+  {
+    "id": "g_temp",
+    "type": "ui_gauge",
+    "z": "flow_lop",
+    "name": "Nhiệt độ",
+    "group": "grp_right",
+    "order": 2,
+    "width": "3",
+    "height": "4",
+    "gtype": "gage",
+    "title": "Nhiệt độ",
+    "label": "°C",
+    "format": "{{value}}",
+    "min": 0,
+    "max": 50,
+    "colors": [
+      "#2563eb",
+      "#16a34a",
+      "#dc2626"
+    ],
+    "seg1": "22",
+    "seg2": "32",
+    "diff": false,
+    "className": "",
+    "x": 420,
+    "y": 260,
+    "wires": []
+  },
+  {
+    "id": "g_hum",
+    "type": "ui_gauge",
+    "z": "flow_lop",
+    "name": "Độ ẩm",
+    "group": "grp_right",
+    "order": 3,
+    "width": "3",
+    "height": "4",
+    "gtype": "gage",
+    "title": "Độ ẩm",
+    "label": "%",
+    "format": "{{value}}",
+    "min": 0,
+    "max": 100,
+    "colors": [
+      "#2563eb",
+      "#16a34a",
+      "#dc2626"
+    ],
+    "seg1": "40",
+    "seg2": "70",
+    "diff": false,
+    "className": "",
+    "x": 420,
+    "y": 320,
+    "wires": []
+  },
+  {
+    "id": "in_online",
+    "type": "mqtt in",
+    "z": "flow_lop",
+    "name": "Thiết bị online",
+    "topic": "uit_nhom10/classroom/online",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 380,
+    "wires": [
+      [
+        "txt_online"
+      ]
+    ]
+  },
+  {
+    "id": "txt_online",
+    "type": "ui_text",
+    "z": "flow_lop",
+    "group": "grp_right",
+    "order": 4,
+    "width": "6",
+    "height": "1",
+    "name": "Thiết bị",
+    "label": "Thiết bị",
+    "format": "{{msg.payload == 'online' ? 'Đang hoạt động' : 'Mất kết nối'}}",
+    "layout": "row-spread",
+    "className": "",
+    "x": 420,
+    "y": 380,
+    "wires": []
+  },
+  {
+    "id": "flow_lop",
+    "type": "tab",
+    "label": "Giám sát lớp học",
+    "disabled": false,
+    "info": "Dashboard đồ án đếm người trong lớp học (ESP32-CAM + TinyML)."
+  }
+]
