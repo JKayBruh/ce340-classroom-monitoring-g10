@@ -1,0 +1,4 @@
+0: trong
+1: vang
+2: dong
+3: rat_dong
